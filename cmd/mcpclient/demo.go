@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -124,7 +125,7 @@ func (c *cli) stepCallTools(ctx context.Context, cs *mcp.ClientSession) error {
 	if err != nil {
 		return err
 	}
-	if next, _ := res.StructuredContent.(map[string]any)["nextCursor"].(string); next != "" {
+	if next := structuredField[string](res, "nextCursor"); next != "" {
 		if _, err := c.call(ctx, cs, "list_users", map[string]any{"limit": 5, "cursor": next}); err != nil {
 			return err
 		}
@@ -302,11 +303,31 @@ func (c *cli) createScratchUser(ctx context.Context, cs *mcp.ClientSession) (flo
 	if err != nil {
 		return 0, err
 	}
-	id, ok := res.StructuredContent.(map[string]any)["id"].(float64)
-	if !ok || res.IsError {
+	id := structuredField[float64](res, "id")
+	if id == 0 || res.IsError {
 		return 0, fmt.Errorf("create_user failed: %+v", res)
 	}
 	return id, nil
+}
+
+// structuredField reads one top-level field of a tool result's structured
+// content. The SDK may hand the content back as any JSON value (a decoded map
+// or raw JSON), so it round-trips through JSON instead of type-asserting.
+func structuredField[T any](res *mcp.CallToolResult, key string) T {
+	var zero T
+	b, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		return zero
+	}
+	var m map[string]json.RawMessage
+	if json.Unmarshal(b, &m) != nil {
+		return zero
+	}
+	var v T
+	if json.Unmarshal(m[key], &v) != nil {
+		return zero
+	}
+	return v
 }
 
 func (c *cli) stepCalendar(ctx context.Context, cs *mcp.ClientSession) error {
