@@ -34,7 +34,8 @@ main
 
 # profiles (keep default.pgo if you adopt PGO)
 *.prof
-.claude/
+.claude/*
+!.claude/briefs/
 
 # node / bun / turbo
 node_modules/
