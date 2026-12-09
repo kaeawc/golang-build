@@ -192,6 +192,16 @@ func validateModule(m string) error {
 	return nil
 }
 
+// repoSlug is a repository path without its host: github.com/you/app/v2
+// gives you/app.
+func repoSlug(module string) string {
+	r := repoPath(module)
+	if _, slug, ok := strings.Cut(r, "/"); ok {
+		return slug
+	}
+	return r
+}
+
 // repoPath strips a major-version suffix: github.com/you/app/v2 lives in
 // the repository github.com/you/app.
 func repoPath(module string) string {
@@ -253,6 +263,14 @@ func (p *plan) rules(path string) []rule {
 		// github.com/o/x matches in "github.com/o/x/internal", not in
 		// "github.com/o/x-fork".
 		rs = append(rs, rule{p.oldModule, p.newModule, ident + ".-", ident + "-", false})
+	}
+	if p.oldOwner != "" {
+		// The repository's own slug, as in "Cloud lane: implement one issue in
+		// kaeawc/golang-build", becomes the new repository path minus its host.
+		// "someone/kaeawc/golang-build" and "kaeawc/golang-build-fork" are left alone.
+		if o, n := repoSlug(p.oldModule), repoSlug(p.newModule); o != n {
+			rs = append(rs, rule{o, n, ident + ".-/", ident + "-", false})
+		}
 	}
 	if p.oldName != p.newName {
 		// golang-build matches in "golang-build-pr-7" and

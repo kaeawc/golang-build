@@ -35,6 +35,9 @@ func TestReplaceAll(t *testing.T) {
 		{"prefixed name untouched", "x.md", "my-golang-build and golang-build_x", "my-golang-build and golang-build_x"},
 		{"codeowners", ".github/CODEOWNERS", "* @kaeawc\nci/ @kaeawc @kaeawc-bot\n", "* @you\nci/ @you @kaeawc-bot\n"},
 		{"owner only in CODEOWNERS", "README.md", "ping @kaeawc", "ping @kaeawc"},
+		{"repo slug", ".claude/briefs/implement.md", "# Cloud lane: implement one issue in kaeawc/golang-build\n", "# Cloud lane: implement one issue in you/app\n"},
+		{"repo slug in path", "x.md", "see kaeawc/golang-build/issues", "see you/app/issues"},
+		{"other slug untouched", "x.md", "fork/kaeawc/golang-build and kaeawc/golang-build-fork", "fork/kaeawc/golang-build and kaeawc/golang-build-fork"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
